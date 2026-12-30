@@ -1,0 +1,255 @@
+SMART FOOD DELIVERY AGENT - seven agent types, three test cases
+
+==============================================================================
+Case 1: Normal traffic and good weather
+==============================================================================
+Time 14h | weather clear | standard order | deadline 30 min
+  Route A: 5 km, moderate traffic, cost Rs 75 (shortest route, through the city centre)
+  Route B: 10 km, light traffic, cost Rs 150 (ring road, has an underpass)
+  Route C: 6 km, light traffic, cost Rs 140 (expressway with a toll plaza)
+
+[Simple Reflex Agent]
+  Using only the current percept (FOOD_PICKED_UP).
+  Traffic on Route A is moderate, no rule fires. Taking the default route.
+  ACTIONS: ride Route A
+
+[Model-Based Reflex Agent]
+  ORDER_PLACED: state updated.
+  FOOD_PICKED_UP: state updated.
+  State says Route A is moderate, taking the default route.
+  Final state: {'order_status': 'OUT_FOR_DELIVERY', 'current_route': 'A', 'traffic': {'A': 'moderate', 'B': 'light', 'C': 'light'}, 'weather': 'clear', 'urgent': False, 'deadline_min': 30}
+  ACTIONS: ride Route A
+
+[Goal-Based Agent]
+  GOAL: deliver within 30 minutes.
+  Route A: predicted 10.0 min -> achieves the goal.
+  Route B: predicted 15.0 min -> achieves the goal.
+  Route C: predicted 9.0 min -> achieves the goal.
+  Routes that achieve the goal: ['A', 'B', 'C']. Choosing Route C, which has the largest safety margin.
+  ACTIONS: ride Route C
+
+[Utility-Based Agent]
+  Weights: {'time': 0.4, 'distance': 0.1, 'traffic': 0.2, 'cost': 0.3}
+  Route A: time 10.0 min (0.83), distance (1.00), traffic (0.50), cost Rs 75 (1.00) -> utility 0.833
+  Route B: time 15.0 min (0.00), distance (0.00), traffic (1.00), cost Rs 150 (0.00) -> utility 0.200
+  Route C: time 9.0 min (1.00), distance (0.80), traffic (1.00), cost Rs 140 (0.13) -> utility 0.720
+  Route A has the highest utility.
+  ACTIONS: ride Route A
+
+[Learning Agent]
+  Route A: average feedback 72.6 from 151 past deliveries.
+  Route B: average feedback 54.9 from 25 past deliveries.
+  Route C: average feedback 68.4 from 17 past deliveries.
+  Route A has the best average feedback.
+  ACTIONS: ride Route A
+
+[Hierarchical Agent]
+  MAIN GOAL: deliver the order.
+  Task 1 - Accept order.
+  Task 2 - Choose route.
+    2.1 Estimate times: A=10.0 min, B=15.0 min, C=9.0 min.
+    2.2 Routes within 30 min: ['A', 'B', 'C'].
+    2.3 Cheapest of these: Route A (Rs 75).
+  Task 3 - Pick up food.
+  Task 4 - Deliver order by Route A.
+  Task 5 - Confirm delivery.
+  ACTIONS: accept order -> select Route A -> pick up food -> ride Route A -> confirm delivery
+
+[Contextual Agent]
+  CONTEXT: hour 14, not rush hour, weather clear, standard order, road alerts none.
+  Standard order: balanced weights. Weights: {'time': 0.4, 'distance': 0.1, 'traffic': 0.2, 'cost': 0.3}
+  Route A: adjusted time 10.0 min -> utility 0.833
+  Route B: adjusted time 15.0 min -> utility 0.200
+  Route C: adjusted time 9.0 min -> utility 0.720
+  Route A is the best choice in this context.
+  ACTIONS: ride Route A
+
+Results for Case 1:
+Agent               Route  Est. min  Actual min  On time  Cost Rs 
+------------------------------------------------------------------
+Simple Reflex       A      10.0      10.0        YES      75      
+Model-Based Reflex  A      10.0      10.0        YES      75      
+Goal-Based          C      9.0       9.0         YES      140     
+Utility-Based       A      10.0      10.0        YES      75      
+Learning            A      10.0      10.0        YES      75      
+Hierarchical        A      10.0      10.0        YES      75      
+Contextual          A      10.0      10.0        YES      75      
+
+==============================================================================
+Case 2: Heavy traffic with multiple available routes
+==============================================================================
+Time 18.5h | weather clear | standard order | deadline 25 min
+  Route A: 5 km, heavy traffic, cost Rs 75 (shortest route, through the city centre)
+  Route B: 10 km, light traffic, cost Rs 150 (ring road, has an underpass)
+  Route C: 6 km, moderate traffic, cost Rs 140 (expressway with a toll plaza)
+
+[Simple Reflex Agent]
+  Using only the current percept (FOOD_PICKED_UP).
+  RULE: traffic on Route A is heavy -> take alternative Route B.
+  ACTIONS: ride Route B
+
+[Model-Based Reflex Agent]
+  ORDER_PLACED: state updated.
+  FOOD_PICKED_UP: state updated.
+  RULE: state says Route A is heavy -> take alternative Route B.
+  Final state: {'order_status': 'OUT_FOR_DELIVERY', 'current_route': 'B', 'traffic': {'A': 'heavy', 'B': 'light', 'C': 'moderate'}, 'weather': 'clear', 'urgent': False, 'deadline_min': 25}
+  ACTIONS: ride Route B
+
+[Goal-Based Agent]
+  GOAL: deliver within 25 minutes.
+  Route A: predicted 20.0 min -> achieves the goal.
+  Route B: predicted 15.0 min -> achieves the goal.
+  Route C: predicted 12.0 min -> achieves the goal.
+  Routes that achieve the goal: ['A', 'B', 'C']. Choosing Route C, which has the largest safety margin.
+  ACTIONS: ride Route C
+
+[Utility-Based Agent]
+  Weights: {'time': 0.4, 'distance': 0.1, 'traffic': 0.2, 'cost': 0.3}
+  Route A: time 20.0 min (0.00), distance (1.00), traffic (0.00), cost Rs 75 (1.00) -> utility 0.400
+  Route B: time 15.0 min (0.62), distance (0.00), traffic (1.00), cost Rs 150 (0.00) -> utility 0.450
+  Route C: time 12.0 min (1.00), distance (0.80), traffic (0.50), cost Rs 140 (0.13) -> utility 0.620
+  Route C has the highest utility.
+  ACTIONS: ride Route C
+
+[Learning Agent]
+  Route A: average feedback 52.1 from 24 past deliveries.
+  Route B: average feedback 54.9 from 155 past deliveries.
+  Route C: average feedback 49.7 from 15 past deliveries.
+  Route B has the best average feedback.
+  ACTIONS: ride Route B
+
+[Hierarchical Agent]
+  MAIN GOAL: deliver the order.
+  Task 1 - Accept order.
+  Task 2 - Choose route.
+    2.1 Estimate times: A=20.0 min, B=15.0 min, C=12.0 min.
+    2.2 Routes within 25 min: ['A', 'B', 'C'].
+    2.3 Cheapest of these: Route A (Rs 75).
+  Task 3 - Pick up food.
+  Task 4 - Deliver order by Route A.
+  Task 5 - Confirm delivery.
+  ACTIONS: accept order -> select Route A -> pick up food -> ride Route A -> confirm delivery
+
+[Contextual Agent]
+  CONTEXT: hour 18.5, rush hour, weather clear, standard order, road alerts none.
+  Rush hour: expect a toll plaza queue on Route C, +6 min -> 18.0 min.
+  Standard order: balanced weights. Weights: {'time': 0.4, 'distance': 0.1, 'traffic': 0.2, 'cost': 0.3}
+  Route A: adjusted time 20.0 min -> utility 0.400
+  Route B: adjusted time 15.0 min -> utility 0.600
+  Route C: adjusted time 18.0 min -> utility 0.380
+  Route B is the best choice in this context.
+  ACTIONS: ride Route B
+
+Results for Case 2:
+Agent               Route  Est. min  Actual min  On time  Cost Rs 
+------------------------------------------------------------------
+Simple Reflex       B      15.0      15.0        YES      150     
+Model-Based Reflex  B      15.0      15.0        YES      150     
+Goal-Based          C      12.0      18.0        YES      140     
+Utility-Based       C      12.0      18.0        YES      140     
+Learning            B      15.0      15.0        YES      150     
+Hierarchical        A      20.0      20.0        YES      75      
+Contextual          B      15.0      15.0        YES      150     
+
+==============================================================================
+Case 3: Heavy traffic, rain, and an urgent delivery
+==============================================================================
+Time 21h | weather rain | URGENT order | deadline 20 min
+  Route A: 5 km, heavy traffic, cost Rs 75 (shortest route, through the city centre)
+  Route B: 10 km, light traffic, cost Rs 150 (ring road, has an underpass)
+  Route C: 6 km, moderate traffic, cost Rs 140 (expressway with a toll plaza)
+  Note: the traffic feed is down when the food is picked up.
+
+[Simple Reflex Agent]
+  Using only the current percept (FOOD_PICKED_UP).
+  No traffic reading in this percept, so the traffic rule cannot fire. Staying on default Route A.
+  RULE: raining -> use rain cover.
+  RULE: urgent order -> mark as priority.
+  ACTIONS: use rain cover -> mark order as priority -> ride Route A
+
+[Model-Based Reflex Agent]
+  ORDER_PLACED: state updated.
+  FOOD_PICKED_UP: no traffic reading, keeping the last known traffic from memory {'A': 'heavy', 'B': 'light', 'C': 'moderate'}.
+  RULE: state says Route A is heavy -> take alternative Route B.
+  RULE: raining -> use rain cover.
+  RULE: urgent order -> mark as priority.
+  Final state: {'order_status': 'OUT_FOR_DELIVERY', 'current_route': 'B', 'traffic': {'A': 'heavy', 'B': 'light', 'C': 'moderate'}, 'weather': 'rain', 'urgent': True, 'deadline_min': 20}
+  ACTIONS: use rain cover -> mark order as priority -> ride Route B
+
+[Goal-Based Agent]
+  GOAL: deliver within 20 minutes.
+  Route A: predicted 26.0 min -> misses the goal.
+  Route B: predicted 19.5 min -> achieves the goal.
+  Route C: predicted 15.6 min -> achieves the goal.
+  Routes that achieve the goal: ['B', 'C']. Choosing Route C, which has the largest safety margin.
+  ACTIONS: ride Route C
+
+[Utility-Based Agent]
+  Weights: {'time': 0.4, 'distance': 0.1, 'traffic': 0.2, 'cost': 0.3}
+  Route A: time 26.0 min (0.00), distance (1.00), traffic (0.00), cost Rs 75 (1.00) -> utility 0.400
+  Route B: time 19.5 min (0.63), distance (0.00), traffic (1.00), cost Rs 150 (0.00) -> utility 0.450
+  Route C: time 15.6 min (1.00), distance (0.80), traffic (0.50), cost Rs 140 (0.13) -> utility 0.620
+  Route C has the highest utility.
+  ACTIONS: ride Route C
+
+[Learning Agent]
+  Route A: average feedback -9.6 from 18 past deliveries.
+  Route B: average feedback -15.8 from 21 past deliveries.
+  Route C: average feedback 54.8 from 174 past deliveries.
+  Route C has the best average feedback.
+  ACTIONS: ride Route C
+
+[Hierarchical Agent]
+  MAIN GOAL: deliver the order.
+  Task 1 - Accept order.
+    Order is urgent: marked as priority.
+  Task 2 - Choose route.
+    2.1 Estimate times: A=26.0 min, B=19.5 min, C=15.6 min.
+    2.2 Routes within 20 min: ['B', 'C'].
+    2.3 Cheapest of these: Route C (Rs 140).
+  Task 3 - Pick up food.
+    It is raining: food packed in a waterproof bag.
+  Task 4 - Deliver order by Route C.
+  Task 5 - Confirm delivery.
+  ACTIONS: accept order -> mark order as priority -> select Route C -> pick up food -> pack food in waterproof bag -> ride Route C -> confirm delivery
+
+[Contextual Agent]
+  CONTEXT: hour 21, not rush hour, weather rain, urgent order, road alerts {'B': 'underpass waterlogged'}.
+  Road alert on Route B (underpass waterlogged): estimate raised to 25.4 min.
+  Urgent order: time matters most. Weights: {'time': 0.7, 'distance': 0.05, 'traffic': 0.2, 'cost': 0.05}
+  Route A: adjusted time 26.0 min -> utility 0.100
+  Route B: adjusted time 25.4 min -> utility 0.244
+  Route C: adjusted time 15.6 min -> utility 0.847
+  Route C is the best choice in this context.
+  ACTIONS: pack food in waterproof bag -> send live ETA to customer -> ride Route C
+
+Results for Case 3:
+Agent               Route  Est. min  Actual min  On time  Cost Rs 
+------------------------------------------------------------------
+Simple Reflex       A      26.0      26.0        LATE     75      
+Model-Based Reflex  B      19.5      25.4        LATE     150     
+Goal-Based          C      15.6      15.6        YES      140     
+Utility-Based       C      15.6      15.6        YES      140     
+Learning            C      15.6      15.6        YES      140     
+Hierarchical        C      15.6      15.6        YES      140     
+Contextual          C      15.6      15.6        YES      140     
+
+==============================================================================
+Learning agent: before and after experience
+==============================================================================
+Case 1: before -> Route C (9.0 min, Rs 140) | after -> Route A (10.0 min, Rs 75)
+Case 2: before -> Route C (18.0 min, Rs 140) | after -> Route B (15.0 min, Rs 150)
+Case 3: before -> Route C (15.6 min, Rs 140) | after -> Route C (15.6 min, Rs 140)
+
+==============================================================================
+Summary over the three test cases
+==============================================================================
+Agent               Routes    On time  Total min  Total cost Rs
+---------------------------------------------------------------
+Simple Reflex       A B A     2/3      51.0       300          
+Model-Based Reflex  A B B     2/3      50.4       375          
+Goal-Based          C C C     3/3      42.6       420          
+Utility-Based       A C C     3/3      43.6       355          
+Learning            A B C     3/3      40.6       365          
+Hierarchical        A A C     3/3      45.6       290          
+Contextual          A B C     3/3      40.6       365          

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Food Delivery Agents</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --surface: #ffffff; --surface-2: #f1ede6; --ink: #1f1d1a;
+    --muted: #6d675f; --line: #e2dcd2; --accent: #d9502b; --accent-ink: #ffffff;
+    --good: #23875a; --good-bg: #dff3e8; --warn: #b97a00; --warn-bg: #fbefcf;
+    --bad: #c93a3a; --bad-bg: #fbe1e1; --road: #d8d2c7; --map-bg: #ebe7df;
+    --shadow: 0 1px 2px rgba(40,30,20,.06), 0 6px 20px rgba(40,30,20,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --surface: #201f1c; --surface-2: #2a2825; --ink: #f1ede6;
+      --muted: #a39c92; --line: #37342f; --accent: #f0683f; --accent-ink: #1a1512;
+      --good: #4ec38b; --good-bg: #17382a; --warn: #e6b23c; --warn-bg: #3d3115;
+      --bad: #f07070; --bad-bg: #451f1f; --road: #3c3934; --map-bg: #1b1a18;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+
+  header { padding: 22px 28px 6px; max-width: 1500px; margin: 0 auto;
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 22px; letter-spacing: -.2px; }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--muted); font-size: 14px; }
+
+  .shell { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px;
+    max-width: 1500px; margin: 0 auto; padding: 14px 28px 40px; align-items: start; }
+  aside { position: sticky; top: 14px; display: grid; gap: 14px; }
+  main { display: grid; gap: 16px; min-width: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: var(--shadow); }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin-bottom: 12px; }
+
+  /* presets */
+  .presets { display: grid; gap: 8px; }
+  .preset { text-align: left; background: var(--surface-2); border: 1.5px solid transparent;
+    border-radius: 10px; padding: 9px 12px; }
+  .preset b { display: block; font-size: 14px; }
+  .preset small { color: var(--muted); font-size: 12.5px; }
+  .preset:hover { border-color: var(--line); }
+  .preset.active { border-color: var(--accent); background: var(--surface); }
+  .preset.active b { color: var(--accent); }
+
+  /* controls */
+  .field { display: grid; gap: 6px; margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label, .field > .label { font-size: 13px; font-weight: 600;
+    display: flex; justify-content: space-between; gap: 8px; }
+  .field .value { color: var(--muted); font-weight: 500; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 20px;
+    background: var(--warn-bg); color: var(--warn); margin-left: 6px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    background: var(--surface-2); border-radius: 9px; padding: 3px; gap: 3px; }
+  .seg button { border: 0; background: transparent; border-radius: 7px; padding: 6px 4px;
+    font-size: 13px; color: var(--muted); }
+  .seg button.on { background: var(--surface); color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  .seg button.on[data-v=light] { color: var(--good); }
+  .seg button.on[data-v=moderate] { color: var(--warn); }
+  .seg button.on[data-v=heavy] { color: var(--bad); }
+  .route-row { display: grid; grid-template-columns: 22px 1fr; align-items: center;
+    gap: 8px; margin-bottom: 6px; }
+  .route-row b { font-size: 14px; }
+  .check { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px;
+    margin-bottom: 8px; cursor: pointer; }
+  .check input { accent-color: var(--accent); margin-top: 3px; }
+  .check small { display: block; color: var(--muted); font-size: 12px; }
+
+  /* map */
+  .map-head { display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .map-head h2 { margin: 0; }
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .pill { padding: 3px 11px; border-radius: 20px; font-weight: 600; font-size: 12.5px;
+    background: var(--surface-2); white-space: nowrap; }
+  .pill.good { background: var(--good-bg); color: var(--good); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .map { position: relative; background: var(--map-bg); border-radius: 12px; overflow: hidden; }
+  .map svg { display: block; width: 100%; height: auto; }
+  .rain { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s;
+    background-image: repeating-linear-gradient(105deg, transparent 0 14px,
+      rgba(90,130,190,.28) 14px 15px, transparent 15px 31px);
+    background-size: 120px 120px; animation: rain .5s linear infinite; }
+  .map.raining .rain { opacity: 1; }
+  @keyframes rain { to { background-position: -32px 120px; } }
+  .casing { fill: none; stroke: var(--road); stroke-width: 15; stroke-linecap: round; }
+  .flow { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 14;
+    animation: flow linear infinite; }
+  .flow.light { stroke: var(--good); animation-duration: 1s; }
+  .flow.moderate { stroke: var(--warn); animation-duration: 2.2s; }
+  .flow.heavy { stroke: var(--bad); animation-duration: 5s; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+  .map text { fill: var(--ink); font-size: 13px; font-family: inherit; }
+  .map .sub { fill: var(--muted); font-size: 11.5px; }
+  .node { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+  .marker rect { fill: var(--surface); stroke: var(--line); }
+  .marker text { font-size: 10.5px; fill: var(--muted); font-weight: 600; }
+  .marker.active rect { fill: var(--bad-bg); stroke: var(--bad); }
+  .marker.active text { fill: var(--bad); }
+  .chip circle { stroke: var(--surface); stroke-width: 2; transition: fill .2s; }
+  .chip.good circle { fill: var(--good); }
+  .chip.bad circle { fill: var(--bad); }
+  .chip text { fill: #fff; font-size: 12px; font-weight: 700; text-anchor: middle; }
+  .chip { cursor: pointer; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted);
+    margin-top: 10px; }
+  .legend i { display: inline-block; width: 18px; height: 5px; border-radius: 3px;
+    margin-right: 5px; vertical-align: middle; }
+
+  /* route table */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 12px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .t-light { color: var(--good); font-weight: 600; }
+  .t-moderate { color: var(--warn); font-weight: 600; }
+  .t-heavy { color: var(--bad); font-weight: 600; }
+  .late { color: var(--bad); font-weight: 600; }
+  .effect { color: var(--bad); font-size: 12.5px; }
+  .table-wrap { overflow-x: auto; }
+
+  /* agent cards */
+  .cards-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .cards-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); }
+  .link { background: none; border: 0; color: var(--accent); font-size: 13px; font-weight: 600;
+    padding: 2px 0; }
+  .link:hover { text-decoration: underline; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 15px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+    transition: border-color .2s, transform .2s; }
+  .card.focus { border-color: var(--accent); transform: translateY(-2px); }
+  .card-top { display: flex; align-items: center; gap: 9px; }
+  .num-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--ink);
+    color: var(--bg); font-size: 12.5px; font-weight: 700; display: grid; place-items: center;
+    flex-shrink: 0; }
+  .card h3 { font-size: 15px; flex: 1; }
+  .choice { display: flex; align-items: baseline; gap: 10px; }
+  .choice .route { font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
+  .choice .meta { color: var(--muted); font-size: 13px; }
+  .bar { position: relative; height: 9px; background: var(--surface-2); border-radius: 6px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px;
+    background: var(--good); transition: width .35s ease; }
+  .bar.late i { background: var(--bad); }
+  .bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted);
+    font-variant-numeric: tabular-nums; }
+  .bar-labels .gap { color: var(--bad); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 5px; }
+  .actions span { background: var(--surface-2); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+  details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+  details[open] summary { color: var(--ink); }
+  details ol { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted);
+    display: grid; gap: 4px; word-break: break-word; }
+  .card-foot { display: flex; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+  .note { font-size: 12px; color: var(--muted); }
+
+  /* modal */
+  .modal { position: fixed; inset: 0; background: rgba(15,12,10,.6); display: none;
+    align-items: center; justify-content: center; padding: 24px; z-index: 10; }
+  .modal.open { display: flex; }
+  .modal div { background: #fff; border-radius: 14px; padding: 14px; max-width: 1000px; width: 100%; }
+  .modal img { width: 100%; height: auto; display: block; }
+  .error { background: var(--bad-bg); color: var(--bad); border-radius: 10px; padding: 10px 14px;
+    font-size: 13.5px; display: none; }
+
+  @media (max-width: 920px) {
+    .shell { grid-template-columns: 1fr; padding: 12px 16px 32px; }
+    aside { position: static; }
+    header { padding: 18px 16px 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flow, .rain { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Smart Food Delivery <span>Agents</span></h1>
+  <p>Seven agent architectures, one delivery. Change the conditions and watch them decide.</p>
+</header>
+
+<div class="shell">
+  <aside>
+    <div class="panel">
+      <h2>Test cases</h2>
+      <div class="presets" id="presets"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Conditions</h2>
+      <div class="field">
+        <label for="hour">Time of day <span class="value" id="hourLabel"></span></label>
+        <input type="range" id="hour" min="0" max="23.5" step="0.5">
+      </div>
+      <div class="field">
+        <span class="label">Weather</span>
+        <div class="seg" data-key="weather">
+          <button data-v="clear">Clear</button><button data-v="rain">Rain</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Order</span>
+        <div class="seg" data-key="urgent">
+          <button data-v="false">Standard</button><button data-v="true">Urgent</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="deadline">Deadline <span class="value" id="deadlineLabel"></span></label>
+        <input type="range" id="deadline" min="10" max="45" step="1">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Traffic</h2>
+      <div id="trafficRows"></div>
+      <div style="height:8px"></div>
+      <label class="check"><input type="checkbox" id="feed">
+        <span>Traffic feed down at pickup<small>The second percept has no traffic reading</small></span></label>
+      <label class="check"><input type="checkbox" id="alert">
+        <span>Road alert on Route B<small>"Underpass waterlogged", seen by the contextual agent</small></span></label>
+    </div>
+  </aside>
+
+  <main>
+    <div class="error" id="error"></div>
+
+    <div class="panel">
+      <div class="map-head">
+        <h2>City map</h2>
+        <div class="summary" id="summary"></div>
+      </div>
+      <div class="map" id="map">
+        <svg viewBox="-45 0 890 340" role="img" aria-label="Map of the three routes and the agents on them">
+          <path class="casing" d="M90 170 C200 40 600 40 710 170"/>
+          <path class="casing" d="M90 170 C250 150 350 190 400 170 S600 150 710 170"/>
+          <path class="casing" d="M90 170 C150 330 650 330 710 170"/>
+          <path class="flow" id="flowC" d="M90 170 C200 40 600 40 710 170"/>
+          <path class="flow" id="flowA" d="M90 170 C250 150 350 190 400 170 S600 150 710 170"/>
+          <path class="flow" id="flowB" d="M90 170 C150 330 650 330 710 170"/>
+
+          <text id="labelC" x="400" y="38" text-anchor="middle"></text>
+          <text id="labelA" x="400" y="140" text-anchor="middle"></text>
+          <text id="labelB" x="400" y="325" text-anchor="middle"></text>
+
+          <g class="marker" id="markC" transform="translate(672 90)">
+            <rect x="-52" y="-11" width="104" height="22" rx="11"/>
+            <text text-anchor="middle" y="4"></text>
+          </g>
+          <g class="marker" id="markB" transform="translate(680 252)">
+            <rect x="-56" y="-11" width="112" height="22" rx="11"/>
+            <text text-anchor="middle" y="4"></text>
+          </g>
+
+          <circle class="node" cx="90" cy="170" r="13"/>
+          <circle class="node" cx="710" cy="170" r="13"/>
+          <text x="68" y="175" text-anchor="end" font-weight="600">Restaurant</text>
+          <text x="732" y="175" text-anchor="start" font-weight="600">Customer</text>
+          <g id="chips"></g>
+        </svg>
+        <div class="rain"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--good)"></i>Light traffic</span>
+        <span><i style="background:var(--warn)"></i>Moderate</span>
+        <span><i style="background:var(--bad)"></i>Heavy</span>
+        <span>Numbered dots are the agents, placed on the route each one chose.</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Route</th><th>Traffic</th><th class="num">Distance</th><th class="num">Cost</th>
+            <th class="num">Estimated</th><th class="num">Actual</th><th>What really happens</th>
+          </tr></thead>
+          <tbody id="routeRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cards-head">
+      <h2>How each agent decided</h2>
+      <button class="link" id="toggleAll">Show all reasoning</button>
+    </div>
+    <div class="cards" id="cards"></div>
+  </main>
+</div>
+
+<div class="modal" id="modal"><div><img id="modalImg" alt=""></div></div>
+
+<script>
+const ROUTE_NAMES = ["A", "B", "C"];
+const LEVELS = ["light", "moderate", "heavy"];
+// Where the agent dots sit on each route (the middle of its curve).
+const CHIP_Y = { A: 170, B: 290, C: 72 };
+
+let state = { hour: 14, weather: "clear", urgent: false, deadline_min: 30,
+  traffic: { A: "moderate", B: "light", C: "light" }, traffic_feed_drops: false, road_alert_b: false };
+let presets = [], diagrams = {}, activePreset = 0, openCards = new Set(), timer = null;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag);
+  if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const svgEl = tag => document.createElementNS("http://www.w3.org/2000/svg", tag);
+const fmt = n => Number(n).toFixed(1).replace(/\.0$/, "");
+const clock = h => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
+
+/* ---------- controls ---------- */
+function buildTrafficRows() {
+  for (const route of ROUTE_NAMES) {
+    const row = el("div", "route-row");
+    row.append(el("b", "", route));
+    const seg = el("div", "seg");
+    seg.dataset.route = route;
+    for (const level of LEVELS) {
+      const b = el("button", "", level[0].toUpperCase() + level.slice(1));
+      b.dataset.v = level;
+      b.onclick = () => { state.traffic[route] = level; changed(); };
+      seg.append(b);
+    }
+    row.append(seg);
+    $("trafficRows").append(row);
+  }
+}
+
+function syncControls() {
+  $("hour").value = state.hour;
+  $("hourLabel").textContent = clock(state.hour);
+  $("deadline").value = state.deadline_min;
+  $("deadlineLabel").textContent = `${state.deadline_min} min`;
+  $("feed").checked = state.traffic_feed_drops;
+  $("alert").checked = state.road_alert_b;
+  document.querySelectorAll(".seg[data-key] button").forEach(b =>
+    b.classList.toggle("on", b.dataset.v === String(state[b.parentElement.dataset.key])));
+  document.querySelectorAll(".seg[data-route] button").forEach(b =>
+    b.classList.toggle("on", b.dataset.v === state.traffic[b.parentElement.dataset.route]));
+  document.querySelectorAll(".preset").forEach((b, i) => b.classList.toggle("active", i === activePreset));
+}
+
+function changed() {           // a control was moved by hand
+  activePreset = -1;
+  syncControls();
+  clearTimeout(timer);
+  timer = setTimeout(() => call("/api/run"), 120);
+}
+
+function applyPreset(index) {
+  const p = presets[index];
+  state = { hour: p.hour, weather: p.weather, urgent: p.urgent, deadline_min: p.deadline_min,
+    traffic: { ...p.traffic }, traffic_feed_drops: p.traffic_feed_drops, road_alert_b: p.road_alert_b };
+  activePreset = index;
+  syncControls();
+  call("/api/run");
+}
+
+/* ---------- server ---------- */
+async function call(path) {
+  try {
+    const response = await fetch(path, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(state) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    $("error").style.display = "none";
+    render(data);
+  } catch (error) {
+    $("error").textContent = `Could not reach the Python server (${error.message}). Is app.py still running?`;
+    $("error").style.display = "block";
+  }
+}
+
+/* ---------- rendering ---------- */
+function render(data) {
+  renderMap(data);
+  renderRoutes(data);
+  renderCards(data);
+  const onTime = data.agents.filter(a => a.outcome.on_time).length;
+  const summary = $("summary");
+  summary.replaceChildren();
+  summary.append(el("span", `pill ${onTime === data.agents.length ? "good" : onTime ? "" : "bad"}`,
+    `${onTime} of ${data.agents.length} on time`));
+  for (const route of ROUTE_NAMES) {
+    const count = data.agents.filter(a => a.route === route).length;
+    if (count) summary.append(el("span", "pill", `Route ${route} × ${count}`));
+  }
+  $("hourLabel").replaceChildren(clock(state.hour));
+  if (data.rush_hour) $("hourLabel").append(el("span", "tag", "rush hour"));
+}
+
+function renderMap(data) {
+  $("map").classList.toggle("raining", state.weather === "rain");
+  for (const r of data.routes) {
+    $("flow" + r.route).setAttribute("class", "flow " + r.traffic);
+    const label = $("label" + r.route);
+    label.replaceChildren();
+    const name = svgEl("tspan"); name.setAttribute("font-weight", "700");
+    name.textContent = `Route ${r.route}`;
+    const sub = svgEl("tspan"); sub.setAttribute("class", "sub");
+    sub.textContent = `  ${r.distance_km} km · est. ${fmt(r.estimated_min)} min · Rs ${r.cost}`;
+    label.append(name, sub);
+  }
+  const effects = Object.fromEntries(data.routes.map(r => [r.route, r.hidden_effect]));
+  setMarker("markC", effects.C, "Toll plaza");
+  setMarker("markB", effects.B, "Underpass");
+
+  const chips = $("chips");
+  chips.replaceChildren();
+  for (const route of ROUTE_NAMES) {
+    const here = data.agents.map((a, i) => ({ ...a, number: i + 1 })).filter(a => a.route === route);
+    here.forEach((agent, i) => {
+      const g = svgEl("g");
+      g.setAttribute("class", "chip " + (agent.outcome.on_time ? "good" : "bad"));
+      g.setAttribute("transform", `translate(${400 + (i - (here.length - 1) / 2) * 27} ${CHIP_Y[route]})`);
+      const c = svgEl("circle"); c.setAttribute("r", 12);
+      const t = svgEl("text"); t.setAttribute("y", 4); t.textContent = agent.number;
+      const title = svgEl("title");
+      title.textContent = `${agent.name}: ${fmt(agent.outcome.actual_min)} min, ` +
+        (agent.outcome.on_time ? "on time" : "late");
+      g.append(c, t, title);
+      g.onclick = () => focusCard(agent.number);
+      chips.append(g);
+    });
+  }
+}
+
+function setMarker(id, effect, idleText) {
+  $(id).setAttribute("class", "marker" + (effect ? " active" : ""));
+  $(id).querySelector("text").textContent = effect || idleText;
+}
+
+function renderRoutes(data) {
+  const body = $("routeRows");
+  body.replaceChildren();
+  for (const r of data.routes) {
+    const tr = el("tr");
+    tr.append(el("td", "", `Route ${r.route}`));
+    tr.append(el("td", "t-" + r.traffic, r.traffic));
+    tr.append(el("td", "num", `${r.distance_km} km`));
+    tr.append(el("td", "num", `Rs ${r.cost}`));
+    tr.append(el("td", "num", `${fmt(r.estimated_min)} min`));
+    tr.append(el("td", "num" + (r.on_time ? "" : " late"), `${fmt(r.actual_min)} min`));
+    const note = r.hidden_effect || (r.on_time ? "As estimated" : "As estimated, but misses the deadline");
+    tr.append(el("td", r.hidden_effect ? "effect" : "", note));
+    body.append(tr);
+  }
+}
+
+function renderCards(data) {
+  const scale = Math.max(data.deadline_min * 1.35, ...data.agents.map(a => a.outcome.actual_min)) * 1.05;
+  const cards = $("cards");
+  cards.replaceChildren();
+  data.agents.forEach((agent, i) => {
+    const o = agent.outcome, number = i + 1;
+    const card = el("div", "card");
+    card.id = "card" + number;
+
+    const top = el("div", "card-top");
+    top.append(el("span", "num-badge", number), el("h3", "", agent.name + " Agent"),
+      el("span", "pill " + (o.on_time ? "good" : "bad"),
+        o.on_time ? "On time" : `Late by ${fmt(o.actual_min - o.deadline_min)} min`));
+
+    const choice = el("div", "choice");
+    choice.append(el("span", "route", `Route ${agent.route}`),
+      el("span", "meta", `Rs ${o.cost} · expected ${fmt(o.estimated_min)} min`));
+
+    const bar = el("div", "bar" + (o.on_time ? "" : " late"));
+    const fill = el("i"); fill.style.width = `${o.actual_min / scale * 100}%`;
+    const tick = el("u"); tick.style.left = `${o.deadline_min / scale * 100}%`;
+    bar.append(fill, tick);
+    const labels = el("div", "bar-labels");
+    const surprise = o.actual_min - o.estimated_min;
+    labels.append(el("span", surprise > 0.05 ? "gap" : "",
+      `Took ${fmt(o.actual_min)} min` + (surprise > 0.05 ? ` (${fmt(surprise)} more than expected)` : "")),
+      el("span", "", `Deadline ${fmt(o.deadline_min)}`));
+
+    const actions = el("div", "actions");
+    agent.actions.forEach(a => actions.append(el("span", "", a)));
+
+    const details = el("details");
+    details.open = openCards.has(number);
+    details.ontoggle = () => { details.open ? openCards.add(number) : openCards.delete(number); syncToggle(); };
+    details.append(el("summary", "", "Why this route"));
+    const list = el("ol");
+    agent.reasoning.forEach(line => list.append(el("li", "", line)));
+    details.append(list);
+
+    const foot = el("div", "card-foot");
+    const view = el("button", "link", "View architecture");
+    view.onclick = () => { $("modalImg").src = "/diagrams/" + diagrams[agent.name];
+      $("modalImg").alt = agent.name + " agent architecture diagram"; $("modal").classList.add("open"); };
+    foot.append(view);
+    if (agent.name === "Learning") {
+      const practice = el("button", "link", "Practise 20 deliveries here");
+      practice.onclick = () => call("/api/practice");
+      const reset = el("button", "link", "Reset learning");
+      reset.onclick = () => call("/api/reset");
+      foot.append(practice, reset);
+    }
+
+    card.append(top, choice, bar, labels, actions, details, foot);
+    if (agent.name === "Learning")
+      card.append(el("p", "note", `Experience so far: ${data.learning_deliveries} deliveries.`));
+    cards.append(card);
+  });
+  syncToggle();
+}
+
+function focusCard(number) {
+  const card = $("card" + number);
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("focus");
+  setTimeout(() => card.classList.remove("focus"), 1600);
+}
+
+function syncToggle() {
+  $("toggleAll").textContent = openCards.size ? "Hide all reasoning" : "Show all reasoning";
+}
+
+/* ---------- start ---------- */
+$("hour").oninput = e => { state.hour = +e.target.value; changed(); };
+$("deadline").oninput = e => { state.deadline_min = +e.target.value; changed(); };
+$("feed").onchange = e => { state.traffic_feed_drops = e.target.checked; changed(); };
+$("alert").onchange = e => { state.road_alert_b = e.target.checked; changed(); };
+document.querySelectorAll(".seg[data-key] button").forEach(b => b.onclick = () => {
+  const key = b.parentElement.dataset.key;
+  state[key] = key === "urgent" ? b.dataset.v === "true" : b.dataset.v;
+  changed();
+});
+$("toggleAll").onclick = () => {
+  const open = openCards.size === 0;
+  openCards = new Set(open ? [1, 2, 3, 4, 5, 6, 7] : []);
+  document.querySelectorAll(".card details").forEach(d => d.open = open);
+  syncToggle();
+};
+$("modal").onclick = () => $("modal").classList.remove("open");
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("modal").classList.remove("open"); });
+
+buildTrafficRows();
+fetch("/api/presets").then(r => r.json()).then(data => {
+  presets = data.presets; diagrams = data.diagrams;
+  presets.forEach((p, i) => {
+    const b = el("button", "preset");
+    b.append(el("b", "", p.name), el("small", "", p.description));
+    b.onclick = () => applyPreset(i);
+    $("presets").append(b);
+  });
+  // A link such as /#case3 opens straight on that test case.
+  const wanted = Number(location.hash.replace("#case", "")) - 1;
+  applyPreset(presets[wanted] ? wanted : 0);
+}).catch(() => {
+  $("error").textContent = "Could not reach the Python server. Start it with: python app.py";
+  $("error").style.display = "block";
+});
+</script>
+</body>
+</html>
